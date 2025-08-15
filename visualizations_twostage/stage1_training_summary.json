@@ -1,0 +1,44 @@
+{
+  "stage": 1,
+  "final_train_loss": 0.037713467760218514,
+  "final_val_loss": 0.1492638742758168,
+  "total_epochs": 5,
+  "config": {
+    "TEST_MODE": false,
+    "DATASET_NAME": "coco-2017-rotated-twostage-31",
+    "TRAINING_STAGE": 0,
+    "MODEL_PATHS": [
+      "rotation_model_stage1_best.pth",
+      "rotation_model_stage2_best.pth",
+      "rotation_model_twostage_best.pth"
+    ],
+    "CHECKPOINT_DIR": "checkpoints_twostage",
+    "UNFROZEN_LAYERS": [
+      "layer4",
+      "quadrant_head",
+      "fine_head"
+    ],
+    "LEARNING_RATE": 0.001,
+    "WEIGHT_DECAY": 0.0001,
+    "DEVICE": "cuda",
+    "NUM_WORKERS": 0,
+    "VIZ_DIR": "visualizations_twostage",
+    "EARLY_STOPPING_PATIENCE": 7,
+    "MIN_DELTA": 0.005,
+    "GRADIENT_CLIP": 1.0,
+    "STAGE1_THRESHOLD": 0.95,
+    "SEED": 42,
+    "STAGE2_LR": {
+      "backbone": 5e-05,
+      "quadrant": 1e-06,
+      "fine": 0.001
+    },
+    "STAGE2_QUADRANT_LOSS_WEIGHT": 0.1,
+    "GROUP_SPLIT_BY_ORIGINAL": false,
+    "BATCH_SIZE": 512,
+    "NUM_EPOCHS": 30,
+    "GRAD_CAM_COUNT": 10
+  },
+  "final_train_acc": 98.73958333333334,
+  "final_val_acc": 95.3125
+}

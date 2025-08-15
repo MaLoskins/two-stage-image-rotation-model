@@ -1,0 +1,5 @@
+checkpoints_twostage
+.vscode
+rotation_model_stage1_best.pth
+rotation_model_stage2_best.pth
+rotation_model_twostage_best.pth

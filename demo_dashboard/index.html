@@ -1,0 +1,1321 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Rotation Model — Demo</title>
+<meta name="viewport" content="width=device-width, initial-scale=1"><style>
+:root{
+  --bg:#0c0d11; --panel:#14161b; --muted:#aab2c0; --hi:#aaddff; --card:#171922; --border:#2a2e3a; --accent:#5fb3ff;
+}
+*{box-sizing:border-box} body{margin:0;background:var(--bg);color:#e6e9ef;font-family:Inter,system-ui,Segoe UI,Roboto,Arial}
+header{position:sticky;top:0;background:rgba(12,13,17,.92);backdrop-filter:blur(6px);z-index:5;border-bottom:1px solid var(--border)}
+.wrap{max-width:1480px;margin:0 auto;padding:14px 18px}
+h1{font-size:20px;margin:6px 0 4px 0}
+.controls{display:flex;gap:12px;align-items:center;flex-wrap:wrap;color:var(--muted);font-size:14px}
+.controls input[type=text]{min-width:240px}
+select,input[type=range],input[type=text]{background:var(--panel);color:#e6e9ef;border:1px solid var(--border);border-radius:8px;padding:6px 8px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(380px,1fr));gap:16px;padding:16px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:14px;overflow:hidden}
+.card h3{font-size:14px;margin:0;padding:10px 12px;border-bottom:1px solid var(--border);display:flex;gap:6px;align-items:center;justify-content:space-between}
+.badge{font:12px/1.6 monospace;background:#1b1f29;border:1px solid var(--border);padding:2px 6px;border-radius:6px;color:#cbd3e3}
+.meta{padding:8px 12px;border-top:1px solid var(--border);display:flex;gap:10px;flex-wrap:wrap}
+.tabs{display:flex;border-bottom:1px solid var(--border)}
+.tab{flex:1;text-align:center;padding:8px 0;cursor:pointer;color:#aab2c0;background:#13151b}
+.tab.active{background:#0f1116;color:#e6e9ef}
+.panel{display:none}
+.panel.active{display:block}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+img{width:100%;display:block}
+.small{font-size:12px;color:var(--muted)}
+footer{color:var(--muted);text-align:center;padding:18px}
+.slider-wrap{position:relative; user-select:none}
+.slider-wrap .over{position:absolute;inset:0;overflow:hidden;border-left:2px solid var(--accent)}
+.slider-wrap input[type=range]{position:absolute;inset:auto 0 10px 0;width:100%}
+.figure{padding:10px}
+.summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px;padding:12px}
+.kpi{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:12px}
+.controls .btn{border:1px solid var(--border);background:#161922;color:#e6e9ef;border-radius:8px;padding:6px 10px;cursor:pointer}
+.stack{display:grid;gap:8px}
+.overlay-controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:6px 0}
+.range{display:flex;gap:6px;align-items:center}
+.manual{display:grid;grid-template-columns:auto 1fr;gap:8px;align-items:center}
+canvas{width:100%}
+</style></head><body>
+<header><div class="wrap"><h1>Rotation Model — Demo Dashboard</h1>
+<div class="controls">
+  <div>Items: 11</div>
+  <label>Sort: <select id="sort"><option value="prob">Confidence</option><option value="angle">Angle</option><option value="name">Name</option></select></label>
+  <label>Min confidence: <input id="minconf" type="range" min="0" max="1" step="0.01" value="0.0"></label>
+  <label>Quadrant: <select id="qfilter"><option value="-1">Any</option><option value="0">Q0</option><option value="1">Q1</option><option value="2">Q2</option><option value="3">Q3</option></select></label>
+  <input id="search" type="text" placeholder="Search filename...">
+  <button class="btn" onclick="document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));document.querySelectorAll('.tabs').forEach(t=>{const b=t.querySelector('.tab'); b&&b.click();});">Collapse to first tab</button>
+</div></div></header>
+<section class="wrap summary">
+  <div class="kpi"><img src="summary_angles.png" alt="Angles histogram"></div>
+  <div class="kpi"><img src="summary_confidence.png" alt="Confidence histogram"></div>
+  <div class="kpi"><img src="summary_improvement.png" alt="Improvement chart"></div>
+</section>
+<main class="grid">
+
+<article class="card" data-prob="0.9994" data-angle="8.58" data-name="2-dogs-12-7.png" data-quad="0">
+  <h3>
+    <span>2-dogs-12-7.png</span>
+    <span>
+      <span class="badge">Pred 8.58°</span>
+      <span class="badge">Q0</span>
+      <span class="badge">p=1.00</span>
+      <a class="badge" href="images/2-dogs-12-7_orig_orig.jpg" target="_blank">orig</a>
+      <a class="badge" href="images/2-dogs-12-7_orig_corrected.jpg" target="_blank">corrected</a>
+    </span>
+  </h3>
+
+  <div class="tabs">
+    <div class="tab active">Slider</div>
+    <div class="tab">Overlays</div>
+    <div class="tab">Analysis</div>
+    <div class="tab">Gauges</div>
+  </div>
+
+  <!-- Slider tab -->
+  <div class="panel active figure">
+    <div class="slider-wrap">
+      <img src="assets/2-dogs-12-7_orig_orig_1024.jpg" alt="original">
+      <div class="over" style="width:50%"><img src="assets/2-dogs-12-7_orig_corrected_1024.jpg" alt="corrected"></div>
+      <input type="range" min="0" max="100" value="50">
+    </div>
+    <div class="small">Drag to compare original vs corrected (pred angle is CCW; correction rotates CW).</div>
+  </div>
+
+  <!-- Overlays tab -->
+  <div class="panel figure">
+    <div class="overlay-controls small">
+      <div class="range">Heatmap opacity
+        <input type="range" data-heat-range="heat_2-dogs-12-7_orig_range" id="heat_2-dogs-12-7_orig_range" min="0" max="1" step="0.05" value="0.6">
+      </div>
+    </div>
+    <div class="row">
+      <div class="stack">
+        <div class="small">Grad-CAM heatmap</div>
+        <div style="position:relative">
+          <img src="assets/2-dogs-12-7_orig_orig_224.jpg" alt="224 base">
+          <img id="heat_2-dogs-12-7_orig" src="assets/2-dogs-12-7_orig_heat.png" alt="heat" style="position:absolute;inset:0;opacity:.6">
+        </div>
+      </div>
+      <div class="stack">
+        <div class="small">Hotspots / edges / orientation map</div>
+        <img src="assets/2-dogs-12-7_orig_hotspots.png" alt="hotspots">
+      </div>
+    </div>
+    <div class="row">
+      <img src="assets/2-dogs-12-7_orig_edges.png" alt="canny edges overlay">
+      <img src="assets/2-dogs-12-7_orig_orient_color.png" alt="orientation hue map">
+    </div>
+    <div class="row">
+      <img src="assets/2-dogs-12-7_orig_hough.png" alt="hough lines">
+      <img src="assets/2-dogs-12-7_orig_orb.png" alt="ORB keypoints">
+    </div>
+  </div>
+
+  <!-- Analysis tab -->
+  <div class="panel figure">
+    <div class="row">
+      <div class="stack">
+        <div class="small">FFT spectrum (original)</div>
+        <img src="assets/2-dogs-12-7_orig_fft_before.png" alt="fft before">
+      </div>
+      <div class="stack">
+        <div class="small">FFT spectrum (corrected)</div>
+        <img src="assets/2-dogs-12-7_orig_fft_after.png" alt="fft after">
+      </div>
+    </div>
+    <div class="row">
+      <div class="stack">
+        <div class="small">Orientation histograms (polar)</div>
+        <img src="assets/2-dogs-12-7_orig_orient_hist.png" alt="orientation hist">
+      </div>
+      <div class="stack">
+        <div class="small">Auto-crop suggestion (corrected)</div>
+        <img src="assets/2-dogs-12-7_orig_autocrop.png" alt="auto crop">
+      </div>
+    </div>
+    <div class="row">
+      <div class="stack">
+        <div class="small">Correction animation</div>
+        <div class='small'>GIF disabled</div>
+      </div>
+      <div class="stack">
+        <div class="small">Manual tweak (client-side)</div>
+        <div class="manual">
+          <span class="small">Rotate</span>
+          <input type="range" min="-20" max="20" value="0" step="0.5" data-rotate-range="rotate_2-dogs-12-7_orig">
+        </div>
+        <img id="rotate_2-dogs-12-7_orig" src="assets/2-dogs-12-7_orig_corrected_1024.jpg" style="transform:rotate(0deg);transform-origin:center center;" alt="manual rotate">
+      </div>
+    </div>
+  </div>
+
+  <!-- Gauges tab -->
+  <div class="panel figure">
+    <div class="row">
+      <img src="assets/2-dogs-12-7_orig_compass.png" alt="compass">
+      <img src="assets/2-dogs-12-7_orig_bars.png" alt="quadrant bars">
+    </div>
+    <div class="meta small">Straightness ↑ (after/before): 0.97</div>
+  </div>
+
+  <div class="meta small">
+    CCW angle predicted by model; dashboard rotates CW by that amount to correct. Download corrected via link above.
+  </div>
+</article>
+
+<article class="card" data-prob="0.9979" data-angle="6.70" data-name="2-dogs.png" data-quad="0">
+  <h3>
+    <span>2-dogs.png</span>
+    <span>
+      <span class="badge">Pred 6.70°</span>
+      <span class="badge">Q0</span>
+      <span class="badge">p=1.00</span>
+      <a class="badge" href="images/2-dogs_orig_orig.jpg" target="_blank">orig</a>
+      <a class="badge" href="images/2-dogs_orig_corrected.jpg" target="_blank">corrected</a>
+    </span>
+  </h3>
+
+  <div class="tabs">
+    <div class="tab active">Slider</div>
+    <div class="tab">Overlays</div>
+    <div class="tab">Analysis</div>
+    <div class="tab">Gauges</div>
+  </div>
+
+  <!-- Slider tab -->
+  <div class="panel active figure">
+    <div class="slider-wrap">
+      <img src="assets/2-dogs_orig_orig_1024.jpg" alt="original">
+      <div class="over" style="width:50%"><img src="assets/2-dogs_orig_corrected_1024.jpg" alt="corrected"></div>
+      <input type="range" min="0" max="100" value="50">
+    </div>
+    <div class="small">Drag to compare original vs corrected (pred angle is CCW; correction rotates CW).</div>
+  </div>
+
+  <!-- Overlays tab -->
+  <div class="panel figure">
+    <div class="overlay-controls small">
+      <div class="range">Heatmap opacity
+        <input type="range" data-heat-range="heat_2-dogs_orig_range" id="heat_2-dogs_orig_range" min="0" max="1" step="0.05" value="0.6">
+      </div>
+    </div>
+    <div class="row">
+      <div class="stack">
+        <div class="small">Grad-CAM heatmap</div>
+        <div style="position:relative">
+          <img src="assets/2-dogs_orig_orig_224.jpg" alt="224 base">
+          <img id="heat_2-dogs_orig" src="assets/2-dogs_orig_heat.png" alt="heat" style="position:absolute;inset:0;opacity:.6">
+        </div>
+      </div>
+      <div class="stack">
+        <div class="small">Hotspots / edges / orientation map</div>
+        <img src="assets/2-dogs_orig_hotspots.png" alt="hotspots">
+      </div>
+    </div>
+    <div class="row">
+      <img src="assets/2-dogs_orig_edges.png" alt="canny edges overlay">
+      <img src="assets/2-dogs_orig_orient_color.png" alt="orientation hue map">
+    </div>
+    <div class="row">
+      <img src="assets/2-dogs_orig_hough.png" alt="hough lines">
+      <img src="assets/2-dogs_orig_orb.png" alt="ORB keypoints">
+    </div>
+  </div>
+
+  <!-- Analysis tab -->
+  <div class="panel figure">
+    <div class="row">
+      <div class="stack">
+        <div class="small">FFT spectrum (original)</div>
+        <img src="assets/2-dogs_orig_fft_before.png" alt="fft before">
+      </div>
+      <div class="stack">
+        <div class="small">FFT spectrum (corrected)</div>
+        <img src="assets/2-dogs_orig_fft_after.png" alt="fft after">
+      </div>
+    </div>
+    <div class="row">
+      <div class="stack">
+        <div class="small">Orientation histograms (polar)</div>
+        <img src="assets/2-dogs_orig_orient_hist.png" alt="orientation hist">
+      </div>
+      <div class="stack">
+        <div class="small">Auto-crop suggestion (corrected)</div>
+        <img src="assets/2-dogs_orig_autocrop.png" alt="auto crop">
+      </div>
+    </div>
+    <div class="row">
+      <div class="stack">
+        <div class="small">Correction animation</div>
+        <div class='small'>GIF disabled</div>
+      </div>
+      <div class="stack">
+        <div class="small">Manual tweak (client-side)</div>
+        <div class="manual">
+          <span class="small">Rotate</span>
+          <input type="range" min="-20" max="20" value="0" step="0.5" data-rotate-range="rotate_2-dogs_orig">
+        </div>
+        <img id="rotate_2-dogs_orig" src="assets/2-dogs_orig_corrected_1024.jpg" style="transform:rotate(0deg);transform-origin:center center;" alt="manual rotate">
+      </div>
+    </div>
+  </div>
+
+  <!-- Gauges tab -->
+  <div class="panel figure">
+    <div class="row">
+      <img src="assets/2-dogs_orig_compass.png" alt="compass">
+      <img src="assets/2-dogs_orig_bars.png" alt="quadrant bars">
+    </div>
+    <div class="meta small">Straightness ↑ (after/before): 1.07</div>
+  </div>
+
+  <div class="meta small">
+    CCW angle predicted by model; dashboard rotates CW by that amount to correct. Download corrected via link above.
+  </div>
+</article>
+
+<article class="card" data-prob="0.5396" data-angle="345.46" data-name="city-18.png" data-quad="0">
+  <h3>
+    <span>city-18.png</span>
+    <span>
+      <span class="badge">Pred 345.46°</span>
+      <span class="badge">Q0</span>
+      <span class="badge">p=0.54</span>
+      <a class="badge" href="images/city-18_orig_orig.jpg" target="_blank">orig</a>
+      <a class="badge" href="images/city-18_orig_corrected.jpg" target="_blank">corrected</a>
+    </span>
+  </h3>
+
+  <div class="tabs">
+    <div class="tab active">Slider</div>
+    <div class="tab">Overlays</div>
+    <div class="tab">Analysis</div>
+    <div class="tab">Gauges</div>
+  </div>
+
+  <!-- Slider tab -->
+  <div class="panel active figure">
+    <div class="slider-wrap">
+      <img src="assets/city-18_orig_orig_1024.jpg" alt="original">
+      <div class="over" style="width:50%"><img src="assets/city-18_orig_corrected_1024.jpg" alt="corrected"></div>
+      <input type="range" min="0" max="100" value="50">
+    </div>
+    <div class="small">Drag to compare original vs corrected (pred angle is CCW; correction rotates CW).</div>
+  </div>
+
+  <!-- Overlays tab -->
+  <div class="panel figure">
+    <div class="overlay-controls small">
+      <div class="range">Heatmap opacity
+        <input type="range" data-heat-range="heat_city-18_orig_range" id="heat_city-18_orig_range" min="0" max="1" step="0.05" value="0.6">
+      </div>
+    </div>
+    <div class="row">
+      <div class="stack">
+        <div class="small">Grad-CAM heatmap</div>
+        <div style="position:relative">
+          <img src="assets/city-18_orig_orig_224.jpg" alt="224 base">
+          <img id="heat_city-18_orig" src="assets/city-18_orig_heat.png" alt="heat" style="position:absolute;inset:0;opacity:.6">
+        </div>
+      </div>
+      <div class="stack">
+        <div class="small">Hotspots / edges / orientation map</div>
+        <img src="assets/city-18_orig_hotspots.png" alt="hotspots">
+      </div>
+    </div>
+    <div class="row">
+      <img src="assets/city-18_orig_edges.png" alt="canny edges overlay">
+      <img src="assets/city-18_orig_orient_color.png" alt="orientation hue map">
+    </div>
+    <div class="row">
+      <img src="assets/city-18_orig_hough.png" alt="hough lines">
+      <img src="assets/city-18_orig_orb.png" alt="ORB keypoints">
+    </div>
+  </div>
+
+  <!-- Analysis tab -->
+  <div class="panel figure">
+    <div class="row">
+      <div class="stack">
+        <div class="small">FFT spectrum (original)</div>
+        <img src="assets/city-18_orig_fft_before.png" alt="fft before">
+      </div>
+      <div class="stack">
+        <div class="small">FFT spectrum (corrected)</div>
+        <img src="assets/city-18_orig_fft_after.png" alt="fft after">
+      </div>
+    </div>
+    <div class="row">
+      <div class="stack">
+        <div class="small">Orientation histograms (polar)</div>
+        <img src="assets/city-18_orig_orient_hist.png" alt="orientation hist">
+      </div>
+      <div class="stack">
+        <div class="small">Auto-crop suggestion (corrected)</div>
+        <img src="assets/city-18_orig_autocrop.png" alt="auto crop">
+      </div>
+    </div>
+    <div class="row">
+      <div class="stack">
+        <div class="small">Correction animation</div>
+        <div class='small'>GIF disabled</div>
+      </div>
+      <div class="stack">
+        <div class="small">Manual tweak (client-side)</div>
+        <div class="manual">
+          <span class="small">Rotate</span>
+          <input type="range" min="-20" max="20" value="0" step="0.5" data-rotate-range="rotate_city-18_orig">
+        </div>
+        <img id="rotate_city-18_orig" src="assets/city-18_orig_corrected_1024.jpg" style="transform:rotate(0deg);transform-origin:center center;" alt="manual rotate">
+      </div>
+    </div>
+  </div>
+
+  <!-- Gauges tab -->
+  <div class="panel figure">
+    <div class="row">
+      <img src="assets/city-18_orig_compass.png" alt="compass">
+      <img src="assets/city-18_orig_bars.png" alt="quadrant bars">
+    </div>
+    <div class="meta small">Straightness ↑ (after/before): 1.00</div>
+  </div>
+
+  <div class="meta small">
+    CCW angle predicted by model; dashboard rotates CW by that amount to correct. Download corrected via link above.
+  </div>
+</article>
+
+<article class="card" data-prob="0.9835" data-angle="0.24" data-name="city.png" data-quad="0">
+  <h3>
+    <span>city.png</span>
+    <span>
+      <span class="badge">Pred 0.24°</span>
+      <span class="badge">Q0</span>
+      <span class="badge">p=0.98</span>
+      <a class="badge" href="images/city_orig_orig.jpg" target="_blank">orig</a>
+      <a class="badge" href="images/city_orig_corrected.jpg" target="_blank">corrected</a>
+    </span>
+  </h3>
+
+  <div class="tabs">
+    <div class="tab active">Slider</div>
+    <div class="tab">Overlays</div>
+    <div class="tab">Analysis</div>
+    <div class="tab">Gauges</div>
+  </div>
+
+  <!-- Slider tab -->
+  <div class="panel active figure">
+    <div class="slider-wrap">
+      <img src="assets/city_orig_orig_1024.jpg" alt="original">
+      <div class="over" style="width:50%"><img src="assets/city_orig_corrected_1024.jpg" alt="corrected"></div>
+      <input type="range" min="0" max="100" value="50">
+    </div>
+    <div class="small">Drag to compare original vs corrected (pred angle is CCW; correction rotates CW).</div>
+  </div>
+
+  <!-- Overlays tab -->
+  <div class="panel figure">
+    <div class="overlay-controls small">
+      <div class="range">Heatmap opacity
+        <input type="range" data-heat-range="heat_city_orig_range" id="heat_city_orig_range" min="0" max="1" step="0.05" value="0.6">
+      </div>
+    </div>
+    <div class="row">
+      <div class="stack">
+        <div class="small">Grad-CAM heatmap</div>
+        <div style="position:relative">
+          <img src="assets/city_orig_orig_224.jpg" alt="224 base">
+          <img id="heat_city_orig" src="assets/city_orig_heat.png" alt="heat" style="position:absolute;inset:0;opacity:.6">
+        </div>
+      </div>
+      <div class="stack">
+        <div class="small">Hotspots / edges / orientation map</div>
+        <img src="assets/city_orig_hotspots.png" alt="hotspots">
+      </div>
+    </div>
+    <div class="row">
+      <img src="assets/city_orig_edges.png" alt="canny edges overlay">
+      <img src="assets/city_orig_orient_color.png" alt="orientation hue map">
+    </div>
+    <div class="row">
+      <img src="assets/city_orig_hough.png" alt="hough lines">
+      <img src="assets/city_orig_orb.png" alt="ORB keypoints">
+    </div>
+  </div>
+
+  <!-- Analysis tab -->
+  <div class="panel figure">
+    <div class="row">
+      <div class="stack">
+        <div class="small">FFT spectrum (original)</div>
+        <img src="assets/city_orig_fft_before.png" alt="fft before">
+      </div>
+      <div class="stack">
+        <div class="small">FFT spectrum (corrected)</div>
+        <img src="assets/city_orig_fft_after.png" alt="fft after">
+      </div>
+    </div>
+    <div class="row">
+      <div class="stack">
+        <div class="small">Orientation histograms (polar)</div>
+        <img src="assets/city_orig_orient_hist.png" alt="orientation hist">
+      </div>
+      <div class="stack">
+        <div class="small">Auto-crop suggestion (corrected)</div>
+        <img src="assets/city_orig_autocrop.png" alt="auto crop">
+      </div>
+    </div>
+    <div class="row">
+      <div class="stack">
+        <div class="small">Correction animation</div>
+        <div class='small'>GIF disabled</div>
+      </div>
+      <div class="stack">
+        <div class="small">Manual tweak (client-side)</div>
+        <div class="manual">
+          <span class="small">Rotate</span>
+          <input type="range" min="-20" max="20" value="0" step="0.5" data-rotate-range="rotate_city_orig">
+        </div>
+        <img id="rotate_city_orig" src="assets/city_orig_corrected_1024.jpg" style="transform:rotate(0deg);transform-origin:center center;" alt="manual rotate">
+      </div>
+    </div>
+  </div>
+
+  <!-- Gauges tab -->
+  <div class="panel figure">
+    <div class="row">
+      <img src="assets/city_orig_compass.png" alt="compass">
+      <img src="assets/city_orig_bars.png" alt="quadrant bars">
+    </div>
+    <div class="meta small">Straightness ↑ (after/before): 0.86</div>
+  </div>
+
+  <div class="meta small">
+    CCW angle predicted by model; dashboard rotates CW by that amount to correct. Download corrected via link above.
+  </div>
+</article>
+
+<article class="card" data-prob="0.9976" data-angle="341.44" data-name="elephant-29-6.png" data-quad="0">
+  <h3>
+    <span>elephant-29-6.png</span>
+    <span>
+      <span class="badge">Pred 341.44°</span>
+      <span class="badge">Q0</span>
+      <span class="badge">p=1.00</span>
+      <a class="badge" href="images/elephant-29-6_orig_orig.jpg" target="_blank">orig</a>
+      <a class="badge" href="images/elephant-29-6_orig_corrected.jpg" target="_blank">corrected</a>
+    </span>
+  </h3>
+
+  <div class="tabs">
+    <div class="tab active">Slider</div>
+    <div class="tab">Overlays</div>
+    <div class="tab">Analysis</div>
+    <div class="tab">Gauges</div>
+  </div>
+
+  <!-- Slider tab -->
+  <div class="panel active figure">
+    <div class="slider-wrap">
+      <img src="assets/elephant-29-6_orig_orig_1024.jpg" alt="original">
+      <div class="over" style="width:50%"><img src="assets/elephant-29-6_orig_corrected_1024.jpg" alt="corrected"></div>
+      <input type="range" min="0" max="100" value="50">
+    </div>
+    <div class="small">Drag to compare original vs corrected (pred angle is CCW; correction rotates CW).</div>
+  </div>
+
+  <!-- Overlays tab -->
+  <div class="panel figure">
+    <div class="overlay-controls small">
+      <div class="range">Heatmap opacity
+        <input type="range" data-heat-range="heat_elephant-29-6_orig_range" id="heat_elephant-29-6_orig_range" min="0" max="1" step="0.05" value="0.6">
+      </div>
+    </div>
+    <div class="row">
+      <div class="stack">
+        <div class="small">Grad-CAM heatmap</div>
+        <div style="position:relative">
+          <img src="assets/elephant-29-6_orig_orig_224.jpg" alt="224 base">
+          <img id="heat_elephant-29-6_orig" src="assets/elephant-29-6_orig_heat.png" alt="heat" style="position:absolute;inset:0;opacity:.6">
+        </div>
+      </div>
+      <div class="stack">
+        <div class="small">Hotspots / edges / orientation map</div>
+        <img src="assets/elephant-29-6_orig_hotspots.png" alt="hotspots">
+      </div>
+    </div>
+    <div class="row">
+      <img src="assets/elephant-29-6_orig_edges.png" alt="canny edges overlay">
+      <img src="assets/elephant-29-6_orig_orient_color.png" alt="orientation hue map">
+    </div>
+    <div class="row">
+      <img src="assets/elephant-29-6_orig_hough.png" alt="hough lines">
+      <img src="assets/elephant-29-6_orig_orb.png" alt="ORB keypoints">
+    </div>
+  </div>
+
+  <!-- Analysis tab -->
+  <div class="panel figure">
+    <div class="row">
+      <div class="stack">
+        <div class="small">FFT spectrum (original)</div>
+        <img src="assets/elephant-29-6_orig_fft_before.png" alt="fft before">
+      </div>
+      <div class="stack">
+        <div class="small">FFT spectrum (corrected)</div>
+        <img src="assets/elephant-29-6_orig_fft_after.png" alt="fft after">
+      </div>
+    </div>
+    <div class="row">
+      <div class="stack">
+        <div class="small">Orientation histograms (polar)</div>
+        <img src="assets/elephant-29-6_orig_orient_hist.png" alt="orientation hist">
+      </div>
+      <div class="stack">
+        <div class="small">Auto-crop suggestion (corrected)</div>
+        <img src="assets/elephant-29-6_orig_autocrop.png" alt="auto crop">
+      </div>
+    </div>
+    <div class="row">
+      <div class="stack">
+        <div class="small">Correction animation</div>
+        <div class='small'>GIF disabled</div>
+      </div>
+      <div class="stack">
+        <div class="small">Manual tweak (client-side)</div>
+        <div class="manual">
+          <span class="small">Rotate</span>
+          <input type="range" min="-20" max="20" value="0" step="0.5" data-rotate-range="rotate_elephant-29-6_orig">
+        </div>
+        <img id="rotate_elephant-29-6_orig" src="assets/elephant-29-6_orig_corrected_1024.jpg" style="transform:rotate(0deg);transform-origin:center center;" alt="manual rotate">
+      </div>
+    </div>
+  </div>
+
+  <!-- Gauges tab -->
+  <div class="panel figure">
+    <div class="row">
+      <img src="assets/elephant-29-6_orig_compass.png" alt="compass">
+      <img src="assets/elephant-29-6_orig_bars.png" alt="quadrant bars">
+    </div>
+    <div class="meta small">Straightness ↑ (after/before): 1.23</div>
+  </div>
+
+  <div class="meta small">
+    CCW angle predicted by model; dashboard rotates CW by that amount to correct. Download corrected via link above.
+  </div>
+</article>
+
+<article class="card" data-prob="0.9947" data-angle="0.09" data-name="elephant.png" data-quad="0">
+  <h3>
+    <span>elephant.png</span>
+    <span>
+      <span class="badge">Pred 0.09°</span>
+      <span class="badge">Q0</span>
+      <span class="badge">p=0.99</span>
+      <a class="badge" href="images/elephant_orig_orig.jpg" target="_blank">orig</a>
+      <a class="badge" href="images/elephant_orig_corrected.jpg" target="_blank">corrected</a>
+    </span>
+  </h3>
+
+  <div class="tabs">
+    <div class="tab active">Slider</div>
+    <div class="tab">Overlays</div>
+    <div class="tab">Analysis</div>
+    <div class="tab">Gauges</div>
+  </div>
+
+  <!-- Slider tab -->
+  <div class="panel active figure">
+    <div class="slider-wrap">
+      <img src="assets/elephant_orig_orig_1024.jpg" alt="original">
+      <div class="over" style="width:50%"><img src="assets/elephant_orig_corrected_1024.jpg" alt="corrected"></div>
+      <input type="range" min="0" max="100" value="50">
+    </div>
+    <div class="small">Drag to compare original vs corrected (pred angle is CCW; correction rotates CW).</div>
+  </div>
+
+  <!-- Overlays tab -->
+  <div class="panel figure">
+    <div class="overlay-controls small">
+      <div class="range">Heatmap opacity
+        <input type="range" data-heat-range="heat_elephant_orig_range" id="heat_elephant_orig_range" min="0" max="1" step="0.05" value="0.6">
+      </div>
+    </div>
+    <div class="row">
+      <div class="stack">
+        <div class="small">Grad-CAM heatmap</div>
+        <div style="position:relative">
+          <img src="assets/elephant_orig_orig_224.jpg" alt="224 base">
+          <img id="heat_elephant_orig" src="assets/elephant_orig_heat.png" alt="heat" style="position:absolute;inset:0;opacity:.6">
+        </div>
+      </div>
+      <div class="stack">
+        <div class="small">Hotspots / edges / orientation map</div>
+        <img src="assets/elephant_orig_hotspots.png" alt="hotspots">
+      </div>
+    </div>
+    <div class="row">
+      <img src="assets/elephant_orig_edges.png" alt="canny edges overlay">
+      <img src="assets/elephant_orig_orient_color.png" alt="orientation hue map">
+    </div>
+    <div class="row">
+      <img src="assets/elephant_orig_hough.png" alt="hough lines">
+      <img src="assets/elephant_orig_orb.png" alt="ORB keypoints">
+    </div>
+  </div>
+
+  <!-- Analysis tab -->
+  <div class="panel figure">
+    <div class="row">
+      <div class="stack">
+        <div class="small">FFT spectrum (original)</div>
+        <img src="assets/elephant_orig_fft_before.png" alt="fft before">
+      </div>
+      <div class="stack">
+        <div class="small">FFT spectrum (corrected)</div>
+        <img src="assets/elephant_orig_fft_after.png" alt="fft after">
+      </div>
+    </div>
+    <div class="row">
+      <div class="stack">
+        <div class="small">Orientation histograms (polar)</div>
+        <img src="assets/elephant_orig_orient_hist.png" alt="orientation hist">
+      </div>
+      <div class="stack">
+        <div class="small">Auto-crop suggestion (corrected)</div>
+        <img src="assets/elephant_orig_autocrop.png" alt="auto crop">
+      </div>
+    </div>
+    <div class="row">
+      <div class="stack">
+        <div class="small">Correction animation</div>
+        <div class='small'>GIF disabled</div>
+      </div>
+      <div class="stack">
+        <div class="small">Manual tweak (client-side)</div>
+        <div class="manual">
+          <span class="small">Rotate</span>
+          <input type="range" min="-20" max="20" value="0" step="0.5" data-rotate-range="rotate_elephant_orig">
+        </div>
+        <img id="rotate_elephant_orig" src="assets/elephant_orig_corrected_1024.jpg" style="transform:rotate(0deg);transform-origin:center center;" alt="manual rotate">
+      </div>
+    </div>
+  </div>
+
+  <!-- Gauges tab -->
+  <div class="panel figure">
+    <div class="row">
+      <img src="assets/elephant_orig_compass.png" alt="compass">
+      <img src="assets/elephant_orig_bars.png" alt="quadrant bars">
+    </div>
+    <div class="meta small">Straightness ↑ (after/before): 0.86</div>
+  </div>
+
+  <div class="meta small">
+    CCW angle predicted by model; dashboard rotates CW by that amount to correct. Download corrected via link above.
+  </div>
+</article>
+
+<article class="card" data-prob="1.0000" data-angle="257.57" data-name="lake-110.png" data-quad="3">
+  <h3>
+    <span>lake-110.png</span>
+    <span>
+      <span class="badge">Pred 257.57°</span>
+      <span class="badge">Q3</span>
+      <span class="badge">p=1.00</span>
+      <a class="badge" href="images/lake-110_orig_orig.jpg" target="_blank">orig</a>
+      <a class="badge" href="images/lake-110_orig_corrected.jpg" target="_blank">corrected</a>
+    </span>
+  </h3>
+
+  <div class="tabs">
+    <div class="tab active">Slider</div>
+    <div class="tab">Overlays</div>
+    <div class="tab">Analysis</div>
+    <div class="tab">Gauges</div>
+  </div>
+
+  <!-- Slider tab -->
+  <div class="panel active figure">
+    <div class="slider-wrap">
+      <img src="assets/lake-110_orig_orig_1024.jpg" alt="original">
+      <div class="over" style="width:50%"><img src="assets/lake-110_orig_corrected_1024.jpg" alt="corrected"></div>
+      <input type="range" min="0" max="100" value="50">
+    </div>
+    <div class="small">Drag to compare original vs corrected (pred angle is CCW; correction rotates CW).</div>
+  </div>
+
+  <!-- Overlays tab -->
+  <div class="panel figure">
+    <div class="overlay-controls small">
+      <div class="range">Heatmap opacity
+        <input type="range" data-heat-range="heat_lake-110_orig_range" id="heat_lake-110_orig_range" min="0" max="1" step="0.05" value="0.6">
+      </div>
+    </div>
+    <div class="row">
+      <div class="stack">
+        <div class="small">Grad-CAM heatmap</div>
+        <div style="position:relative">
+          <img src="assets/lake-110_orig_orig_224.jpg" alt="224 base">
+          <img id="heat_lake-110_orig" src="assets/lake-110_orig_heat.png" alt="heat" style="position:absolute;inset:0;opacity:.6">
+        </div>
+      </div>
+      <div class="stack">
+        <div class="small">Hotspots / edges / orientation map</div>
+        <img src="assets/lake-110_orig_hotspots.png" alt="hotspots">
+      </div>
+    </div>
+    <div class="row">
+      <img src="assets/lake-110_orig_edges.png" alt="canny edges overlay">
+      <img src="assets/lake-110_orig_orient_color.png" alt="orientation hue map">
+    </div>
+    <div class="row">
+      <img src="assets/lake-110_orig_hough.png" alt="hough lines">
+      <img src="assets/lake-110_orig_orb.png" alt="ORB keypoints">
+    </div>
+  </div>
+
+  <!-- Analysis tab -->
+  <div class="panel figure">
+    <div class="row">
+      <div class="stack">
+        <div class="small">FFT spectrum (original)</div>
+        <img src="assets/lake-110_orig_fft_before.png" alt="fft before">
+      </div>
+      <div class="stack">
+        <div class="small">FFT spectrum (corrected)</div>
+        <img src="assets/lake-110_orig_fft_after.png" alt="fft after">
+      </div>
+    </div>
+    <div class="row">
+      <div class="stack">
+        <div class="small">Orientation histograms (polar)</div>
+        <img src="assets/lake-110_orig_orient_hist.png" alt="orientation hist">
+      </div>
+      <div class="stack">
+        <div class="small">Auto-crop suggestion (corrected)</div>
+        <img src="assets/lake-110_orig_autocrop.png" alt="auto crop">
+      </div>
+    </div>
+    <div class="row">
+      <div class="stack">
+        <div class="small">Correction animation</div>
+        <div class='small'>GIF disabled</div>
+      </div>
+      <div class="stack">
+        <div class="small">Manual tweak (client-side)</div>
+        <div class="manual">
+          <span class="small">Rotate</span>
+          <input type="range" min="-20" max="20" value="0" step="0.5" data-rotate-range="rotate_lake-110_orig">
+        </div>
+        <img id="rotate_lake-110_orig" src="assets/lake-110_orig_corrected_1024.jpg" style="transform:rotate(0deg);transform-origin:center center;" alt="manual rotate">
+      </div>
+    </div>
+  </div>
+
+  <!-- Gauges tab -->
+  <div class="panel figure">
+    <div class="row">
+      <img src="assets/lake-110_orig_compass.png" alt="compass">
+      <img src="assets/lake-110_orig_bars.png" alt="quadrant bars">
+    </div>
+    <div class="meta small">Straightness ↑ (after/before): 1.06</div>
+  </div>
+
+  <div class="meta small">
+    CCW angle predicted by model; dashboard rotates CW by that amount to correct. Download corrected via link above.
+  </div>
+</article>
+
+<article class="card" data-prob="0.9957" data-angle="1.45" data-name="lake.png" data-quad="0">
+  <h3>
+    <span>lake.png</span>
+    <span>
+      <span class="badge">Pred 1.45°</span>
+      <span class="badge">Q0</span>
+      <span class="badge">p=1.00</span>
+      <a class="badge" href="images/lake_orig_orig.jpg" target="_blank">orig</a>
+      <a class="badge" href="images/lake_orig_corrected.jpg" target="_blank">corrected</a>
+    </span>
+  </h3>
+
+  <div class="tabs">
+    <div class="tab active">Slider</div>
+    <div class="tab">Overlays</div>
+    <div class="tab">Analysis</div>
+    <div class="tab">Gauges</div>
+  </div>
+
+  <!-- Slider tab -->
+  <div class="panel active figure">
+    <div class="slider-wrap">
+      <img src="assets/lake_orig_orig_1024.jpg" alt="original">
+      <div class="over" style="width:50%"><img src="assets/lake_orig_corrected_1024.jpg" alt="corrected"></div>
+      <input type="range" min="0" max="100" value="50">
+    </div>
+    <div class="small">Drag to compare original vs corrected (pred angle is CCW; correction rotates CW).</div>
+  </div>
+
+  <!-- Overlays tab -->
+  <div class="panel figure">
+    <div class="overlay-controls small">
+      <div class="range">Heatmap opacity
+        <input type="range" data-heat-range="heat_lake_orig_range" id="heat_lake_orig_range" min="0" max="1" step="0.05" value="0.6">
+      </div>
+    </div>
+    <div class="row">
+      <div class="stack">
+        <div class="small">Grad-CAM heatmap</div>
+        <div style="position:relative">
+          <img src="assets/lake_orig_orig_224.jpg" alt="224 base">
+          <img id="heat_lake_orig" src="assets/lake_orig_heat.png" alt="heat" style="position:absolute;inset:0;opacity:.6">
+        </div>
+      </div>
+      <div class="stack">
+        <div class="small">Hotspots / edges / orientation map</div>
+        <img src="assets/lake_orig_hotspots.png" alt="hotspots">
+      </div>
+    </div>
+    <div class="row">
+      <img src="assets/lake_orig_edges.png" alt="canny edges overlay">
+      <img src="assets/lake_orig_orient_color.png" alt="orientation hue map">
+    </div>
+    <div class="row">
+      <img src="assets/lake_orig_hough.png" alt="hough lines">
+      <img src="assets/lake_orig_orb.png" alt="ORB keypoints">
+    </div>
+  </div>
+
+  <!-- Analysis tab -->
+  <div class="panel figure">
+    <div class="row">
+      <div class="stack">
+        <div class="small">FFT spectrum (original)</div>
+        <img src="assets/lake_orig_fft_before.png" alt="fft before">
+      </div>
+      <div class="stack">
+        <div class="small">FFT spectrum (corrected)</div>
+        <img src="assets/lake_orig_fft_after.png" alt="fft after">
+      </div>
+    </div>
+    <div class="row">
+      <div class="stack">
+        <div class="small">Orientation histograms (polar)</div>
+        <img src="assets/lake_orig_orient_hist.png" alt="orientation hist">
+      </div>
+      <div class="stack">
+        <div class="small">Auto-crop suggestion (corrected)</div>
+        <img src="assets/lake_orig_autocrop.png" alt="auto crop">
+      </div>
+    </div>
+    <div class="row">
+      <div class="stack">
+        <div class="small">Correction animation</div>
+        <div class='small'>GIF disabled</div>
+      </div>
+      <div class="stack">
+        <div class="small">Manual tweak (client-side)</div>
+        <div class="manual">
+          <span class="small">Rotate</span>
+          <input type="range" min="-20" max="20" value="0" step="0.5" data-rotate-range="rotate_lake_orig">
+        </div>
+        <img id="rotate_lake_orig" src="assets/lake_orig_corrected_1024.jpg" style="transform:rotate(0deg);transform-origin:center center;" alt="manual rotate">
+      </div>
+    </div>
+  </div>
+
+  <!-- Gauges tab -->
+  <div class="panel figure">
+    <div class="row">
+      <img src="assets/lake_orig_compass.png" alt="compass">
+      <img src="assets/lake_orig_bars.png" alt="quadrant bars">
+    </div>
+    <div class="meta small">Straightness ↑ (after/before): 0.87</div>
+  </div>
+
+  <div class="meta small">
+    CCW angle predicted by model; dashboard rotates CW by that amount to correct. Download corrected via link above.
+  </div>
+</article>
+
+<article class="card" data-prob="1.0000" data-angle="184.14" data-name="selfie-2-people-185.png" data-quad="2">
+  <h3>
+    <span>selfie-2-people-185.png</span>
+    <span>
+      <span class="badge">Pred 184.14°</span>
+      <span class="badge">Q2</span>
+      <span class="badge">p=1.00</span>
+      <a class="badge" href="images/selfie-2-people-185_orig_orig.jpg" target="_blank">orig</a>
+      <a class="badge" href="images/selfie-2-people-185_orig_corrected.jpg" target="_blank">corrected</a>
+    </span>
+  </h3>
+
+  <div class="tabs">
+    <div class="tab active">Slider</div>
+    <div class="tab">Overlays</div>
+    <div class="tab">Analysis</div>
+    <div class="tab">Gauges</div>
+  </div>
+
+  <!-- Slider tab -->
+  <div class="panel active figure">
+    <div class="slider-wrap">
+      <img src="assets/selfie-2-people-185_orig_orig_1024.jpg" alt="original">
+      <div class="over" style="width:50%"><img src="assets/selfie-2-people-185_orig_corrected_1024.jpg" alt="corrected"></div>
+      <input type="range" min="0" max="100" value="50">
+    </div>
+    <div class="small">Drag to compare original vs corrected (pred angle is CCW; correction rotates CW).</div>
+  </div>
+
+  <!-- Overlays tab -->
+  <div class="panel figure">
+    <div class="overlay-controls small">
+      <div class="range">Heatmap opacity
+        <input type="range" data-heat-range="heat_selfie-2-people-185_orig_range" id="heat_selfie-2-people-185_orig_range" min="0" max="1" step="0.05" value="0.6">
+      </div>
+    </div>
+    <div class="row">
+      <div class="stack">
+        <div class="small">Grad-CAM heatmap</div>
+        <div style="position:relative">
+          <img src="assets/selfie-2-people-185_orig_orig_224.jpg" alt="224 base">
+          <img id="heat_selfie-2-people-185_orig" src="assets/selfie-2-people-185_orig_heat.png" alt="heat" style="position:absolute;inset:0;opacity:.6">
+        </div>
+      </div>
+      <div class="stack">
+        <div class="small">Hotspots / edges / orientation map</div>
+        <img src="assets/selfie-2-people-185_orig_hotspots.png" alt="hotspots">
+      </div>
+    </div>
+    <div class="row">
+      <img src="assets/selfie-2-people-185_orig_edges.png" alt="canny edges overlay">
+      <img src="assets/selfie-2-people-185_orig_orient_color.png" alt="orientation hue map">
+    </div>
+    <div class="row">
+      <img src="assets/selfie-2-people-185_orig_hough.png" alt="hough lines">
+      <img src="assets/selfie-2-people-185_orig_orb.png" alt="ORB keypoints">
+    </div>
+  </div>
+
+  <!-- Analysis tab -->
+  <div class="panel figure">
+    <div class="row">
+      <div class="stack">
+        <div class="small">FFT spectrum (original)</div>
+        <img src="assets/selfie-2-people-185_orig_fft_before.png" alt="fft before">
+      </div>
+      <div class="stack">
+        <div class="small">FFT spectrum (corrected)</div>
+        <img src="assets/selfie-2-people-185_orig_fft_after.png" alt="fft after">
+      </div>
+    </div>
+    <div class="row">
+      <div class="stack">
+        <div class="small">Orientation histograms (polar)</div>
+        <img src="assets/selfie-2-people-185_orig_orient_hist.png" alt="orientation hist">
+      </div>
+      <div class="stack">
+        <div class="small">Auto-crop suggestion (corrected)</div>
+        <img src="assets/selfie-2-people-185_orig_autocrop.png" alt="auto crop">
+      </div>
+    </div>
+    <div class="row">
+      <div class="stack">
+        <div class="small">Correction animation</div>
+        <div class='small'>GIF disabled</div>
+      </div>
+      <div class="stack">
+        <div class="small">Manual tweak (client-side)</div>
+        <div class="manual">
+          <span class="small">Rotate</span>
+          <input type="range" min="-20" max="20" value="0" step="0.5" data-rotate-range="rotate_selfie-2-people-185_orig">
+        </div>
+        <img id="rotate_selfie-2-people-185_orig" src="assets/selfie-2-people-185_orig_corrected_1024.jpg" style="transform:rotate(0deg);transform-origin:center center;" alt="manual rotate">
+      </div>
+    </div>
+  </div>
+
+  <!-- Gauges tab -->
+  <div class="panel figure">
+    <div class="row">
+      <img src="assets/selfie-2-people-185_orig_compass.png" alt="compass">
+      <img src="assets/selfie-2-people-185_orig_bars.png" alt="quadrant bars">
+    </div>
+    <div class="meta small">Straightness ↑ (after/before): 0.80</div>
+  </div>
+
+  <div class="meta small">
+    CCW angle predicted by model; dashboard rotates CW by that amount to correct. Download corrected via link above.
+  </div>
+</article>
+
+<article class="card" data-prob="0.9744" data-angle="1.88" data-name="selfie-2-people.png" data-quad="0">
+  <h3>
+    <span>selfie-2-people.png</span>
+    <span>
+      <span class="badge">Pred 1.88°</span>
+      <span class="badge">Q0</span>
+      <span class="badge">p=0.97</span>
+      <a class="badge" href="images/selfie-2-people_orig_orig.jpg" target="_blank">orig</a>
+      <a class="badge" href="images/selfie-2-people_orig_corrected.jpg" target="_blank">corrected</a>
+    </span>
+  </h3>
+
+  <div class="tabs">
+    <div class="tab active">Slider</div>
+    <div class="tab">Overlays</div>
+    <div class="tab">Analysis</div>
+    <div class="tab">Gauges</div>
+  </div>
+
+  <!-- Slider tab -->
+  <div class="panel active figure">
+    <div class="slider-wrap">
+      <img src="assets/selfie-2-people_orig_orig_1024.jpg" alt="original">
+      <div class="over" style="width:50%"><img src="assets/selfie-2-people_orig_corrected_1024.jpg" alt="corrected"></div>
+      <input type="range" min="0" max="100" value="50">
+    </div>
+    <div class="small">Drag to compare original vs corrected (pred angle is CCW; correction rotates CW).</div>
+  </div>
+
+  <!-- Overlays tab -->
+  <div class="panel figure">
+    <div class="overlay-controls small">
+      <div class="range">Heatmap opacity
+        <input type="range" data-heat-range="heat_selfie-2-people_orig_range" id="heat_selfie-2-people_orig_range" min="0" max="1" step="0.05" value="0.6">
+      </div>
+    </div>
+    <div class="row">
+      <div class="stack">
+        <div class="small">Grad-CAM heatmap</div>
+        <div style="position:relative">
+          <img src="assets/selfie-2-people_orig_orig_224.jpg" alt="224 base">
+          <img id="heat_selfie-2-people_orig" src="assets/selfie-2-people_orig_heat.png" alt="heat" style="position:absolute;inset:0;opacity:.6">
+        </div>
+      </div>
+      <div class="stack">
+        <div class="small">Hotspots / edges / orientation map</div>
+        <img src="assets/selfie-2-people_orig_hotspots.png" alt="hotspots">
+      </div>
+    </div>
+    <div class="row">
+      <img src="assets/selfie-2-people_orig_edges.png" alt="canny edges overlay">
+      <img src="assets/selfie-2-people_orig_orient_color.png" alt="orientation hue map">
+    </div>
+    <div class="row">
+      <img src="assets/selfie-2-people_orig_hough.png" alt="hough lines">
+      <img src="assets/selfie-2-people_orig_orb.png" alt="ORB keypoints">
+    </div>
+  </div>
+
+  <!-- Analysis tab -->
+  <div class="panel figure">
+    <div class="row">
+      <div class="stack">
+        <div class="small">FFT spectrum (original)</div>
+        <img src="assets/selfie-2-people_orig_fft_before.png" alt="fft before">
+      </div>
+      <div class="stack">
+        <div class="small">FFT spectrum (corrected)</div>
+        <img src="assets/selfie-2-people_orig_fft_after.png" alt="fft after">
+      </div>
+    </div>
+    <div class="row">
+      <div class="stack">
+        <div class="small">Orientation histograms (polar)</div>
+        <img src="assets/selfie-2-people_orig_orient_hist.png" alt="orientation hist">
+      </div>
+      <div class="stack">
+        <div class="small">Auto-crop suggestion (corrected)</div>
+        <img src="assets/selfie-2-people_orig_autocrop.png" alt="auto crop">
+      </div>
+    </div>
+    <div class="row">
+      <div class="stack">
+        <div class="small">Correction animation</div>
+        <div class='small'>GIF disabled</div>
+      </div>
+      <div class="stack">
+        <div class="small">Manual tweak (client-side)</div>
+        <div class="manual">
+          <span class="small">Rotate</span>
+          <input type="range" min="-20" max="20" value="0" step="0.5" data-rotate-range="rotate_selfie-2-people_orig">
+        </div>
+        <img id="rotate_selfie-2-people_orig" src="assets/selfie-2-people_orig_corrected_1024.jpg" style="transform:rotate(0deg);transform-origin:center center;" alt="manual rotate">
+      </div>
+    </div>
+  </div>
+
+  <!-- Gauges tab -->
+  <div class="panel figure">
+    <div class="row">
+      <img src="assets/selfie-2-people_orig_compass.png" alt="compass">
+      <img src="assets/selfie-2-people_orig_bars.png" alt="quadrant bars">
+    </div>
+    <div class="meta small">Straightness ↑ (after/before): 0.81</div>
+  </div>
+
+  <div class="meta small">
+    CCW angle predicted by model; dashboard rotates CW by that amount to correct. Download corrected via link above.
+  </div>
+</article>
+
+<article class="card" data-prob="0.9993" data-angle="358.21" data-name="water-sunset.png" data-quad="0">
+  <h3>
+    <span>water-sunset.png</span>
+    <span>
+      <span class="badge">Pred 358.21°</span>
+      <span class="badge">Q0</span>
+      <span class="badge">p=1.00</span>
+      <a class="badge" href="images/water-sunset_orig_orig.jpg" target="_blank">orig</a>
+      <a class="badge" href="images/water-sunset_orig_corrected.jpg" target="_blank">corrected</a>
+    </span>
+  </h3>
+
+  <div class="tabs">
+    <div class="tab active">Slider</div>
+    <div class="tab">Overlays</div>
+    <div class="tab">Analysis</div>
+    <div class="tab">Gauges</div>
+  </div>
+
+  <!-- Slider tab -->
+  <div class="panel active figure">
+    <div class="slider-wrap">
+      <img src="assets/water-sunset_orig_orig_1024.jpg" alt="original">
+      <div class="over" style="width:50%"><img src="assets/water-sunset_orig_corrected_1024.jpg" alt="corrected"></div>
+      <input type="range" min="0" max="100" value="50">
+    </div>
+    <div class="small">Drag to compare original vs corrected (pred angle is CCW; correction rotates CW).</div>
+  </div>
+
+  <!-- Overlays tab -->
+  <div class="panel figure">
+    <div class="overlay-controls small">
+      <div class="range">Heatmap opacity
+        <input type="range" data-heat-range="heat_water-sunset_orig_range" id="heat_water-sunset_orig_range" min="0" max="1" step="0.05" value="0.6">
+      </div>
+    </div>
+    <div class="row">
+      <div class="stack">
+        <div class="small">Grad-CAM heatmap</div>
+        <div style="position:relative">
+          <img src="assets/water-sunset_orig_orig_224.jpg" alt="224 base">
+          <img id="heat_water-sunset_orig" src="assets/water-sunset_orig_heat.png" alt="heat" style="position:absolute;inset:0;opacity:.6">
+        </div>
+      </div>
+      <div class="stack">
+        <div class="small">Hotspots / edges / orientation map</div>
+        <img src="assets/water-sunset_orig_hotspots.png" alt="hotspots">
+      </div>
+    </div>
+    <div class="row">
+      <img src="assets/water-sunset_orig_edges.png" alt="canny edges overlay">
+      <img src="assets/water-sunset_orig_orient_color.png" alt="orientation hue map">
+    </div>
+    <div class="row">
+      <img src="assets/water-sunset_orig_hough.png" alt="hough lines">
+      <img src="assets/water-sunset_orig_orb.png" alt="ORB keypoints">
+    </div>
+  </div>
+
+  <!-- Analysis tab -->
+  <div class="panel figure">
+    <div class="row">
+      <div class="stack">
+        <div class="small">FFT spectrum (original)</div>
+        <img src="assets/water-sunset_orig_fft_before.png" alt="fft before">
+      </div>
+      <div class="stack">
+        <div class="small">FFT spectrum (corrected)</div>
+        <img src="assets/water-sunset_orig_fft_after.png" alt="fft after">
+      </div>
+    </div>
+    <div class="row">
+      <div class="stack">
+        <div class="small">Orientation histograms (polar)</div>
+        <img src="assets/water-sunset_orig_orient_hist.png" alt="orientation hist">
+      </div>
+      <div class="stack">
+        <div class="small">Auto-crop suggestion (corrected)</div>
+        <img src="assets/water-sunset_orig_autocrop.png" alt="auto crop">
+      </div>
+    </div>
+    <div class="row">
+      <div class="stack">
+        <div class="small">Correction animation</div>
+        <div class='small'>GIF disabled</div>
+      </div>
+      <div class="stack">
+        <div class="small">Manual tweak (client-side)</div>
+        <div class="manual">
+          <span class="small">Rotate</span>
+          <input type="range" min="-20" max="20" value="0" step="0.5" data-rotate-range="rotate_water-sunset_orig">
+        </div>
+        <img id="rotate_water-sunset_orig" src="assets/water-sunset_orig_corrected_1024.jpg" style="transform:rotate(0deg);transform-origin:center center;" alt="manual rotate">
+      </div>
+    </div>
+  </div>
+
+  <!-- Gauges tab -->
+  <div class="panel figure">
+    <div class="row">
+      <img src="assets/water-sunset_orig_compass.png" alt="compass">
+      <img src="assets/water-sunset_orig_bars.png" alt="quadrant bars">
+    </div>
+    <div class="meta small">Straightness ↑ (after/before): 0.96</div>
+  </div>
+
+  <div class="meta small">
+    CCW angle predicted by model; dashboard rotates CW by that amount to correct. Download corrected via link above.
+  </div>
+</article>
+</main><script>
+const cards=[...document.querySelectorAll('.card')];
+const sortSel=document.getElementById('sort'); const conf=document.getElementById('minconf'); const qSel=document.getElementById('qfilter'); const search=document.getElementById('search');
+function apply(){
+  const minp=parseFloat(conf.value); const key=sortSel.value; const q=qSel.value.toString(); const qAny=(q==='-1');
+  const term=search.value.toLowerCase();
+  cards.forEach(c=>{
+    const p=parseFloat(c.dataset.prob);
+    const cq=c.dataset.quad;
+    const name=c.dataset.name.toLowerCase();
+    const ok=p>=minp && (qAny || cq===q) && (term==='' || name.includes(term));
+    c.style.display = ok ? 'block' : 'none';
+  });
+  const vis=cards.filter(c=>c.style.display!=='none');
+  vis.sort((a,b)=>{
+    if(key==='name') return a.dataset.name.localeCompare(b.dataset.name);
+    if(key==='angle') return parseFloat(a.dataset.angle)-parseFloat(b.dataset.angle);
+    return parseFloat(b.dataset.prob)-parseFloat(a.dataset.prob);
+  });
+  const grid=document.querySelector('.grid'); vis.forEach(c=>grid.appendChild(c));
+}
+[sortSel,conf,qSel,search].forEach(el=>el && (el.oninput=apply, el.onchange=apply));
+apply();
+
+// Tabs
+document.querySelectorAll('.tabs').forEach(t=>{
+  const btns=t.querySelectorAll('.tab'); const panels=t.parentElement.querySelectorAll('.panel');
+  btns.forEach((b,i)=>b.addEventListener('click',()=>{btns.forEach(x=>x.classList.remove('active')); panels.forEach(x=>x.classList.remove('active')); b.classList.add('active'); panels[i].classList.add('active');}));
+});
+
+// Sliders & overlay opacity
+document.querySelectorAll('.slider-wrap').forEach(sw=>{
+  const over=sw.querySelector('.over'); const range=sw.querySelector('input[type=range]');
+  if(range) range.addEventListener('input',()=>{over.style.width=range.value+'%';}); if(range) range.dispatchEvent(new Event('input'));
+});
+document.querySelectorAll('[data-heat-range]').forEach(r=>{
+  const id=r.getAttribute('data-heat-range'); const img=document.getElementById(id);
+  r.addEventListener('input',()=>{img.style.opacity = parseFloat(r.value).toFixed(2);});
+});
+
+// Manual rotate (CSS transform)
+document.querySelectorAll('[data-rotate-range]').forEach(r=>{
+  const id=r.getAttribute('data-rotate-range'); const img=document.getElementById(id);
+  r.addEventListener('input',()=>{img.style.transform = `rotate(${r.value}deg)`;});
+});
+</script><footer>Generated by demo_infer_dashboard.py</footer></body></html>

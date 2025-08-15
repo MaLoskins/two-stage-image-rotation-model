@@ -1,0 +1,12 @@
+source,variant,pred_angle_deg,pred_quadrant,p_q0,p_q1,p_q2,p_q3,confidence,improvement,orig,corrected
+random-images-for-dashboard\2-dogs-12-7.png,orig,8.5807,0,0.999366,0.000173,0.000005,0.000456,0.9994,0.9706,images/2-dogs-12-7_orig_orig.jpg,images/2-dogs-12-7_orig_corrected.jpg
+random-images-for-dashboard\2-dogs.png,orig,6.6975,0,0.997885,0.000217,0.000008,0.001890,0.9979,1.0691,images/2-dogs_orig_orig.jpg,images/2-dogs_orig_corrected.jpg
+random-images-for-dashboard\city-18.png,orig,345.4626,0,0.539568,0.002568,0.025335,0.432529,0.5396,0.9965,images/city-18_orig_orig.jpg,images/city-18_orig_corrected.jpg
+random-images-for-dashboard\city.png,orig,0.2412,0,0.983459,0.005143,0.007475,0.003924,0.9835,0.8612,images/city_orig_orig.jpg,images/city_orig_corrected.jpg
+random-images-for-dashboard\elephant-29-6.png,orig,341.4369,0,0.997641,0.000418,0.001080,0.000861,0.9976,1.2256,images/elephant-29-6_orig_orig.jpg,images/elephant-29-6_orig_corrected.jpg
+random-images-for-dashboard\elephant.png,orig,0.0894,0,0.994690,0.002542,0.000422,0.002345,0.9947,0.8639,images/elephant_orig_orig.jpg,images/elephant_orig_corrected.jpg
+random-images-for-dashboard\lake-110.png,orig,257.5692,3,0.000000,0.000000,0.000000,1.000000,1.0000,1.0587,images/lake-110_orig_orig.jpg,images/lake-110_orig_corrected.jpg
+random-images-for-dashboard\lake.png,orig,1.4496,0,0.995665,0.002151,0.000301,0.001884,0.9957,0.8748,images/lake_orig_orig.jpg,images/lake_orig_corrected.jpg
+random-images-for-dashboard\selfie-2-people-185.png,orig,184.1362,2,0.000000,0.000000,1.000000,0.000000,1.0000,0.8027,images/selfie-2-people-185_orig_orig.jpg,images/selfie-2-people-185_orig_corrected.jpg
+random-images-for-dashboard\selfie-2-people.png,orig,1.8796,0,0.974396,0.015470,0.005131,0.005003,0.9744,0.8058,images/selfie-2-people_orig_orig.jpg,images/selfie-2-people_orig_corrected.jpg
+random-images-for-dashboard\water-sunset.png,orig,358.2059,0,0.999326,0.000065,0.000398,0.000211,0.9993,0.9552,images/water-sunset_orig_orig.jpg,images/water-sunset_orig_corrected.jpg
